@@ -2,39 +2,373 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Backend Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>zoro's first dev ops work</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0b0d;
+      --key-num: #333336;
+      --key-num-hover: #48484d;
+      --key-fn: #a5a5a9;
+      --key-fn-hover: #c2c2c6;
+      --key-op: #ff9f0a;
+      --key-op-hover: #ffb340;
+      --text-main: #ffffff;
+      --text-muted: #9e9ea6;
+      --danger: #ff453a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(255, 159, 10, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      gap: 18px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.6vw, 1.85rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-align: center;
+      color: #f5f5f7;
+    }
+
+    .calc-shell {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 44px;
+      padding: 28px 20px 24px;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .display {
+      min-height: 112px;
+      padding: 12px 10px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .expr {
+      font-size: 1rem;
+      color: var(--text-muted);
+      min-height: 1.3em;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .expr.error {
+      color: var(--danger);
+    }
+
+    .value {
+      font-size: clamp(2.6rem, 9vw, 3.6rem);
+      font-weight: 300;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      white-space: nowrap;
+    }
+
+    .value::-webkit-scrollbar {
+      display: none;
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button.key {
+      height: 68px;
+      border: none;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 1.55rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, filter 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    button.key:active {
+      transform: scale(0.93);
+      filter: brightness(1.18);
+    }
+
+    .key-num {
+      background: var(--key-num);
+      color: var(--text-main);
+    }
+    .key-num:hover {
+      background: var(--key-num-hover);
+    }
+
+    .key-fn {
+      background: var(--key-fn);
+      color: #000000;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .key-fn:hover {
+      background: var(--key-fn-hover);
+    }
+
+    .key-op {
+      background: var(--key-op);
+      color: var(--text-main);
+      font-size: 1.75rem;
+    }
+    .key-op:hover {
+      background: var(--key-op-hover);
+    }
+
+    .key-op.active {
+      background: var(--text-main);
+      color: var(--key-op);
+    }
+
+    .key-zero {
+      grid-column: span 2;
+      justify-content: flex-start;
+      padding-left: 26px;
+    }
+  </style>
 </head>
 <body>
-  <h2>Calculator (Python Backend)</h2>
+  <h1 class="page-title">zoro's first dev ops work</h1>
 
-  <input id="a" type="number" step="any" placeholder="First number" />
-  <select id="op">
-    <option value="+">+</option>
-    <option value="-">-</option>
-    <option value="*">*</option>
-    <option value="/">/</option>
-  </select>
-  <input id="b" type="number" step="any" placeholder="Second number" />
-  <button id="calcBtn">Calculate</button>
+  <main class="calc-shell" aria-label="Calculator">
+    <div class="display">
+      <div id="expr" class="expr"></div>
+      <div id="value" class="value">0</div>
+    </div>
 
-  <p id="output">Result: -</p>
+    <div class="keys">
+      <button class="key key-fn" data-action="clear">AC</button>
+      <button class="key key-fn" data-action="sign">±</button>
+      <button class="key key-fn" data-action="percent">%</button>
+      <button class="key key-op" data-op="/" aria-label="Divide">÷</button>
+
+      <button class="key key-num" data-digit="7">7</button>
+      <button class="key key-num" data-digit="8">8</button>
+      <button class="key key-num" data-digit="9">9</button>
+      <button class="key key-op" data-op="*" aria-label="Multiply">×</button>
+
+      <button class="key key-num" data-digit="4">4</button>
+      <button class="key key-num" data-digit="5">5</button>
+      <button class="key key-num" data-digit="6">6</button>
+      <button class="key key-op" data-op="-" aria-label="Subtract">−</button>
+
+      <button class="key key-num" data-digit="1">1</button>
+      <button class="key key-num" data-digit="2">2</button>
+      <button class="key key-num" data-digit="3">3</button>
+      <button class="key key-op" data-op="+" aria-label="Add">+</button>
+
+      <button class="key key-num key-zero" data-digit="0">0</button>
+      <button class="key key-num" data-action="dot">.</button>
+      <button class="key key-op" data-action="equals" aria-label="Equals">=</button>
+    </div>
+  </main>
 
   <script>
-    document.getElementById("calcBtn").addEventListener("click", async () => {
-      const a = document.getElementById("a").value;
-      const b = document.getElementById("b").value;
-      const op = document.getElementById("op").value;
+    const valueEl = document.getElementById("value");
+    const exprEl = document.getElementById("expr");
+    const opButtons = [...document.querySelectorAll("button.key-op[data-op]")];
 
+    const opSymbol = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
+    let current = "0";
+    let firstOperand = null;
+    let operator = null;
+    let waitingForSecond = false;
+    let busy = false;
+
+    function setActiveOp(op) {
+      opButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.op === op);
+      });
+    }
+
+    function render(errorMsg = "") {
+      valueEl.textContent = current;
+      exprEl.textContent = errorMsg || (firstOperand !== null && operator
+        ? `${firstOperand} ${opSymbol[operator]}`
+        : "");
+      exprEl.classList.toggle("error", Boolean(errorMsg));
+    }
+
+    function inputDigit(d) {
+      if (busy) return;
+      if (waitingForSecond) {
+        current = d;
+        waitingForSecond = false;
+      } else {
+        current = current === "0" ? d : current + d;
+      }
+      render();
+    }
+
+    function inputDot() {
+      if (busy) return;
+      if (waitingForSecond) {
+        current = "0.";
+        waitingForSecond = false;
+      } else if (!current.includes(".")) {
+        current += ".";
+      }
+      render();
+    }
+
+    function clearAll() {
+      if (busy) return;
+      current = "0";
+      firstOperand = null;
+      operator = null;
+      waitingForSecond = false;
+      setActiveOp(null);
+      render();
+    }
+
+    function toggleSign() {
+      if (busy || current === "0") return;
+      current = current.startsWith("-") ? current.slice(1) : "-" + current;
+      render();
+    }
+
+    function percent() {
+      if (busy) return;
+      const num = parseFloat(current);
+      if (Number.isNaN(num)) return;
+      current = String(num / 100);
+      render();
+    }
+
+    async function calculateViaBackend(a, b, op) {
       const res = await fetch("/calc", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ a, b, op })
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data.result;
+    }
 
-      const data = await res.json();
-      document.getElementById("output").textContent =
-        data.error ? `Error: ${data.error}` : `Result: ${data.result}`;
+    async function chooseOperator(nextOp) {
+      if (busy) return;
+      const inputNum = parseFloat(current);
+
+      if (firstOperand !== null && operator && !waitingForSecond) {
+        await evaluate(nextOp);
+        return;
+      }
+
+      firstOperand = inputNum;
+      operator = nextOp;
+      waitingForSecond = true;
+      setActiveOp(operator);
+      render();
+    }
+
+    async function evaluate(chainedOp = null) {
+      if (busy || firstOperand === null || !operator) return;
+      const secondOperand = parseFloat(current);
+      const activeOp = operator;
+      const fullExpr = `${firstOperand} ${opSymbol[activeOp]} ${secondOperand}`;
+
+      busy = true;
+      exprEl.classList.remove("error");
+      exprEl.textContent = fullExpr;
+
+      try {
+        const result = await calculateViaBackend(firstOperand, secondOperand, activeOp);
+        current = String(result);
+
+        if (chainedOp) {
+          firstOperand = Number(result);
+          operator = chainedOp;
+          waitingForSecond = true;
+          setActiveOp(operator);
+          render();
+        } else {
+          firstOperand = null;
+          operator = null;
+          waitingForSecond = true;
+          setActiveOp(null);
+          exprEl.textContent = `${fullExpr} =`;
+          valueEl.textContent = current;
+        }
+      } catch (err) {
+        current = "0";
+        firstOperand = null;
+        operator = null;
+        waitingForSecond = false;
+        setActiveOp(null);
+        render(err.message || "Error");
+      } finally {
+        busy = false;
+      }
+    }
+
+    document.querySelector(".keys").addEventListener("click", (e) => {
+      const btn = e.target.closest("button.key");
+      if (!btn) return;
+
+      if (btn.dataset.digit) return inputDigit(btn.dataset.digit);
+      if (btn.dataset.op) return chooseOperator(btn.dataset.op);
+
+      switch (btn.dataset.action) {
+        case "clear": return clearAll();
+        case "sign": return toggleSign();
+        case "percent": return percent();
+        case "dot": return inputDot();
+        case "equals": return evaluate();
+      }
     });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key >= "0" && e.key <= "9") inputDigit(e.key);
+      else if (e.key === ".") inputDot();
+      else if (["+", "-", "*", "/"].includes(e.key)) chooseOperator(e.key);
+      else if (e.key === "Enter" || e.key === "=") {
+        e.preventDefault();
+        evaluate();
+      } else if (e.key === "Escape" || e.key.toLowerCase() === "c") clearAll();
+    });
+
+    render();
   </script>
 </body>
 </html>
