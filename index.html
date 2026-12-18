@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Backend Calculator</title>
+</head>
+<body>
+  <h2>Calculator (Python Backend)</h2>
+
+  <input id="a" type="number" step="any" placeholder="First number" />
+  <select id="op">
+    <option value="+">+</option>
+    <option value="-">-</option>
+    <option value="*">*</option>
+    <option value="/">/</option>
+  </select>
+  <input id="b" type="number" step="any" placeholder="Second number" />
+  <button id="calcBtn">Calculate</button>
+
+  <p id="output">Result: -</p>
+
+  <script>
+    document.getElementById("calcBtn").addEventListener("click", async () => {
+      const a = document.getElementById("a").value;
+      const b = document.getElementById("b").value;
+      const op = document.getElementById("op").value;
+
+      const res = await fetch("/calc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ a, b, op })
+      });
+
+      const data = await res.json();
+      document.getElementById("output").textContent =
+        data.error ? `Error: ${data.error}` : `Result: ${data.result}`;
+    });
+  </script>
+</body>
+</html>
